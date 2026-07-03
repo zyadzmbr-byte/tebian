@@ -282,6 +282,7 @@
                     <label>النوع</label>
                     <select id="ct-type" onchange="
                         document.getElementById('yt-container').style.display = this.value === 'course' ? 'block' : 'none';
+                        if(document.getElementById('yt-link-container')) document.getElementById('yt-link-container').style.display = this.value === 'course' ? 'block' : 'none';
                         document.getElementById('pdf-container').style.display = this.value === 'book' ? 'block' : 'none';
                         document.getElementById('html-container').style.display = this.value === 'game' ? 'block' : 'none';
                         document.getElementById('img-container').style.display = 'block';
@@ -320,6 +321,10 @@
                 <div class="form-group" id="yt-container" style="display:none;">
                     <label>ملف فيديو الكورس (الرفع المباشر)</label>
                     <input type="file" id="ct-yt" accept="video/*">
+                </div>
+                <div class="form-group" id="yt-link-container" style="display:none;">
+                    <label>رابط فيديو اليوتيوب (بدلاً من الرفع)</label>
+                    <input type="url" id="ct-yt-link" placeholder="أدخل رابط اليوتيوب هنا">
                 </div>
                 <div class="form-group" id="pdf-container">
                     <label>ملف الكتاب / المذكرة (PDF - الرفع المباشر)</label>
@@ -1242,8 +1247,11 @@
                 }
 
                 if (newItem.type === 'course') {
+                    let ytLinkEl = document.getElementById('ct-yt-link');
                     let ytEl = document.getElementById('ct-yt');
-                    if (ytEl && ytEl.files && ytEl.files[0]) {
+                    if (ytLinkEl && ytLinkEl.value.trim() !== '') {
+                        newItem.videoUrl = ytLinkEl.value.trim();
+                    } else if (ytEl && ytEl.files && ytEl.files[0]) {
                         try {
                             btn.innerText = "جاري رفع الفيديو... (يرجى عدم إغلاق الصفحة)";
                             newItem.videoUrl = await window.uploadToCloudinary(ytEl.files[0]);
