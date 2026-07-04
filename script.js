@@ -1,10 +1,9 @@
-const WA_NUMBER = "01016612010";
+const WA_NUMBER = "01111382747";
 const WA_LINK = `https://wa.me/2${WA_NUMBER}`;
 
 window.GLOBAL_STAGES = [
     { title: 'المرحلة الإعدادية', grades: [{ name: 'الأول الإعدادي', val: 7, num: 1 }, { name: 'الثاني الإعدادي', val: 8, num: 2 }, { name: 'الثالث الإعدادي', val: 9, num: 3 }] },
-    { title: 'الثانوية العلمي', grades: [{ name: 'الصف الأول الثانوى', val: 10, num: 1 }, { name: 'الثاني الثانوى', val: 11, num: 2 }, { name: 'الثالث الثانوى', val: 12, num: 3 }] },
-    { title: 'الثانوية الأدبي', grades: [{ name: 'الصف الأول الثانوى', val: 13, num: 1 }, { name: 'الثاني الثانوى', val: 14, num: 2 }, { name: 'الثالث الثانوى', val: 15, num: 3 }] }
+    { title: 'المرحلة الثانوية', grades: [{ name: 'الصف الأول الثانوى', val: 10, num: 1 }, { name: 'الثاني الثانوى', val: 11, num: 2 }, { name: 'الثالث الثانوى', val: 12, num: 3 }] }
 ];
 
 // Helper for Admin Dashboard content selection
@@ -50,8 +49,7 @@ const COUNTRY_SYSTEMS = {
     EG: [
         { title: 'المرحلة الابتدائية', grades: [{ name: 'الأول الابتدائي', val: 1, num: 1 }, { name: 'الثاني', val: 2, num: 2 }, { name: 'الثالث', val: 3, num: 3 }, { name: 'الرابع', val: 4, num: 4 }, { name: 'الخامس', val: 5, num: 5 }, { name: 'السادس', val: 6, num: 6 }] },
         { title: 'المرحلة الإعدادية', grades: [{ name: 'الأول الإعدادي', val: 7, num: 1 }, { name: 'الثاني الإعدادي', val: 8, num: 2 }, { name: 'الثالث الإعدادي', val: 9, num: 3 }] },
-        { title: 'الثانوية العلمي', grades: [{ name: 'الصف الأول', val: 10, num: 1 }, { name: 'الثاني', val: 11, num: 2 }, { name: 'الثالث', val: 12, num: 3 }] },
-        { title: 'الثانوية الأدبي', grades: [{ name: 'الصف الأول', val: 13, num: 1 }, { name: 'الثاني', val: 14, num: 2 }, { name: 'الثالث', val: 15, num: 3 }] }
+        { title: 'المرحلة الثانوية', grades: [{ name: 'الصف الأول', val: 10, num: 1 }, { name: 'الثاني', val: 11, num: 2 }, { name: 'الثالث', val: 12, num: 3 }] }
     ],
     SA: [
         { title: 'الابتدائية', grades: [{ name: 'الأول الابتدائي', val: 1, num: 1 }, { name: 'الثاني', val: 2, num: 2 }, { name: 'الثالث', val: 3, num: 3 }, { name: 'الرابع', val: 4, num: 4 }, { name: 'الخامس', val: 5, num: 5 }, { name: 'السادس', val: 6, num: 6 }] },

@@ -183,19 +183,63 @@
             </div>
         </div>
 
-        <div class="admin-nav" id="main-admin-nav">
-            <button class="active" onclick="showSection('tab-codes', this)">إدارة الأكواد</button>
-            <button onclick="showSection('tab-users', this)">الطلاب المسجلين</button>
-            <button onclick="showSection('tab-attendance', this)">الحضور والتقييمات</button>
-            <button onclick="showSection('tab-content', this)">المحتوى والكورسات</button>
-            <button onclick="showSection('tab-exams', this)">إضافة امتحانات</button>
-            <button onclick="showSection('tab-results', this)">نتائج الاختبارات</button>
-            <button onclick="showSection('tab-links', this)">روابط الحصص</button>
-            <button onclick="showSection('tab-files', this)">إرسال المحتوى الورقي</button>
-            <button onclick="showSection('tab-custom', this)">إرسال محتوى لمستخدم</button>
-            <button onclick="showSection('tab-re-chat', this)">نظام التواصل</button>
-            <button onclick="showSection('tab-monthly-reports', this)">التقارير الشهرية</button>
-
+        <div class="admin-nav" id="main-admin-nav"
+            style="display:flex; gap: 20px; justify-content: center; margin-bottom: 40px; flex-wrap: wrap; background: transparent; box-shadow: none; padding: 0;">
+            <div onclick="showSection('tab-codes', this)"
+                style="background: linear-gradient(135deg, #e91e63, #c2185b); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(233,30,99,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-key" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                إدارة الأكواد
+            </div>
+            <div onclick="showSection('tab-users', this)"
+                style="background: linear-gradient(135deg, #2196f3, #1976d2); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(33,150,243,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-users" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                الطلاب المسجلين
+            </div>
+            <div onclick="showSection('tab-attendance', this)"
+                style="background: linear-gradient(135deg, #00bcd4, #0097a7); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(0,188,212,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-user-check" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                الحضور والتقييمات
+            </div>
+            <div onclick="showSection('tab-content', this)"
+                style="background: linear-gradient(135deg, #ffc107, #ffa000); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(255,193,7,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-book-open" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                المحتوى والكورسات
+            </div>
+            <div onclick="showSection('tab-exams', this)"
+                style="background: linear-gradient(135deg, #4caf50, #2e7d32); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(76,175,80,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-edit" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                إضافة امتحانات
+            </div>
+            <div onclick="showSection('tab-results', this)"
+                style="background: linear-gradient(135deg, #f44336, #c62828); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(244,67,54,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-poll" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                نتائج الاختبارات
+            </div>
+            <div onclick="showSection('tab-links', this)"
+                style="background: linear-gradient(135deg, #ff9800, #ef6c00); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(255,152,0,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-video" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                روابط الحصص
+            </div>
+            <div onclick="showSection('tab-files', this)"
+                style="background: linear-gradient(135deg, #9c27b0, #7b1fa2); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(156,39,176,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-file-pdf" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                إرسال المحتوى الورقي
+            </div>
+            <div onclick="showSection('tab-custom', this)"
+                style="background: linear-gradient(135deg, #12b8c5, #1e3c72); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(18,184,197,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-paper-plane" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                إرسال محتوى لمستخدم
+            </div>
+            <div onclick="showSection('tab-re-chat', this)"
+                style="background: linear-gradient(135deg, #607d8b, #455a64); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(96,125,139,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-comments" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                نظام التواصل
+            </div>
+            <div onclick="showSection('tab-monthly-reports', this)"
+                style="background: linear-gradient(135deg, #009688, #00796b); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(0,150,136,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-file-invoice" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                التقارير الشهرية
+            </div>
         </div>
 
         <div class="restricted-nav" id="restricted-nav"
