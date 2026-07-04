@@ -202,12 +202,8 @@ window.injectBookTransition = function () {
         a.addEventListener('click', function (e) {
             let target = this.getAttribute('href');
             if (target && !target.startsWith('#') && !target.startsWith('javascript')) {
-                e.preventDefault();
-                loader.style.display = 'flex';
-                document.querySelector('.book-left').style.transform = 'perspective(1500px) rotateY(0deg)';
-                document.querySelector('.book-right').style.transform = 'perspective(1500px) rotateY(0deg)';
-                document.querySelector('.book-logo').style.opacity = '1';
-                setTimeout(() => window.location.href = target, 800);
+                // Removed e.preventDefault() and setTimeout to prevent freezing.
+                // Just allow the browser to natively navigate.
             }
         });
     });
@@ -273,7 +269,7 @@ function injectFloatingAdmin() {
         btn.id = 'floating-admin-btn';
         btn.innerHTML = '<i class="fas fa-user-shield"></i>';
         btn.title = "لوحة الإدارة";
-        btn.style.cssText = 'position:fixed; bottom:20px; left:20px; z-index:99999; background:linear-gradient(135deg, #121e33, #1e3c72); color:#fff; border:none; width:65px; height:65px; border-radius:50%; font-family:"Tajawal"; font-weight:800; box-shadow:0 10px 20px rgba(0,0,0,0.4); cursor:pointer; font-size:25px; transition:0.3s; display:flex; align-items:center; justify-content:center; border:2px solid rgba(255,255,255,0.2);';
+        btn.style.cssText = 'position:fixed; bottom:85px; left:20px; z-index:99999; background:linear-gradient(135deg, #121e33, #1e3c72); color:#fff; border:none; width:65px; height:65px; border-radius:50%; font-family:"Tajawal"; font-weight:800; box-shadow:0 10px 20px rgba(0,0,0,0.4); cursor:pointer; font-size:25px; transition:0.3s; display:flex; align-items:center; justify-content:center; border:2px solid rgba(255,255,255,0.2);';
         btn.onclick = () => { if (typeof promptAdmin === 'function') promptAdmin(); else if (window.promptAdmin) window.promptAdmin(); };
         btn.onmouseover = () => btn.style.transform = 'scale(1.1)';
         btn.onmouseout = () => btn.style.transform = 'scale(1)';
@@ -554,7 +550,6 @@ window.initiatePurchase = function (title, price, typeText) {
 
         document.getElementById('btn-sub-continue').onclick = () => {
             let code = document.getElementById('sub-exist-code').value.trim();
-            if (code.length < 4) return alert('الرجاء إدخال كود صحيح من 4 أرقام');
             window.continuePurchaseWithCode(code);
         };
         document.getElementById('btn-sub-generate').onclick = () => {
@@ -1250,7 +1245,22 @@ window.showDashTab = function (tabId, el) {
         document.querySelectorAll('.sidebar-menu li').forEach(li => li.classList.remove('active'));
         el.parentElement.classList.add('active');
     }
+
+    if (window.location.hash !== '#' + tabId) {
+        history.pushState({ tab: tabId }, '', '#' + tabId);
+    }
 }
+
+window.addEventListener('popstate', function (event) {
+    if (event.state && event.state.tab) {
+        document.querySelectorAll('.dash-tab-section').forEach(t => t.style.display = 'none');
+        document.getElementById(event.state.tab).style.display = 'block';
+        // highlight generic
+        document.querySelectorAll('.sidebar-menu li').forEach(li => li.classList.remove('active'));
+        let link = document.querySelector(`.sidebar-menu a[onclick*="${event.state.tab}"]`);
+        if (link) link.parentElement.classList.add('active');
+    }
+});
 
 window.registerAttendance = async function () {
     let user = JSON.parse(localStorage.getItem('spedia_currentUser'));
@@ -1419,7 +1429,7 @@ window.injectThemeButton = function () {
     btn.id = 'theme-toggle-btn';
     btn.title = 'تغيير المظهر';
     btn.innerHTML = '<i class="fas fa-moon"></i>';
-    btn.style.cssText = 'position:fixed; bottom:100px; left:20px; z-index:99999; background:linear-gradient(135deg, #b8860b, #d4af37); color:#000; border:none; width:65px; height:65px; border-radius:50%; font-size:25px; box-shadow:0 10px 20px rgba(212,175,55,0.4); cursor:pointer; display:flex; justify-content:center; align-items:center; transition:transform 0.3s; border:2px solid rgba(255,255,255,0.2);';
+    btn.style.cssText = 'position:fixed; bottom:165px; left:20px; z-index:99999; background:linear-gradient(135deg, #b8860b, #d4af37); color:#000; border:none; width:65px; height:65px; border-radius:50%; font-size:25px; box-shadow:0 10px 20px rgba(212,175,55,0.4); cursor:pointer; display:flex; justify-content:center; align-items:center; transition:transform 0.3s; border:2px solid rgba(255,255,255,0.2);';
     btn.onmouseover = () => btn.style.transform = 'scale(1.1)';
     btn.onmouseout = () => btn.style.transform = 'scale(1)';
 

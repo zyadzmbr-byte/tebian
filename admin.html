@@ -150,6 +150,35 @@
         .admin-title i {
             color: #12b8c5;
         }
+
+        @media (prefers-color-scheme: dark) {
+
+            h1,
+            h2,
+            h3,
+            h4,
+            h5,
+            p,
+            label,
+            span,
+            td,
+            th {
+                color: #ffd700 !important;
+            }
+        }
+
+        body.golden-theme h1,
+        body.golden-theme h2,
+        body.golden-theme h3,
+        body.golden-theme h4,
+        body.golden-theme h5,
+        body.golden-theme p,
+        body.golden-theme label,
+        body.golden-theme span,
+        body.golden-theme td,
+        body.golden-theme th {
+            color: #ffd700 !important;
+        }
     </style>
 </head>
 
@@ -757,10 +786,22 @@
     <script>
         function showSection(id, btn) {
             document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
-            document.querySelectorAll('.admin-nav button').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.admin-nav div, .restricted-nav div').forEach(b => b.classList.remove('active'));
             document.getElementById(id).classList.add('active');
             if (btn) btn.classList.add('active');
+
+            if (window.location.hash !== '#' + id) {
+                history.pushState({ section: id }, '', '#' + id);
+            }
         }
+
+        window.addEventListener('popstate', function (event) {
+            if (event.state && event.state.section) {
+                document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+                document.querySelectorAll('.admin-nav div, .restricted-nav div').forEach(b => b.classList.remove('active'));
+                document.getElementById(event.state.section).classList.add('active');
+            }
+        });
 
 
         window.addEval = async function (e) {
