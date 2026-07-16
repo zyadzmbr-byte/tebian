@@ -471,7 +471,7 @@ window.renderCards = function (containerId, items, whatsappPrefix, btnText, isMy
                 let htmlLink = item.htmlUrl || '#';
                 btnHtml = `<a href="${htmlLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #9c27b0, #6a1b9a); text-decoration:none;"><i class="fas fa-gamepad" style="font-size:24px;"></i> تشغيل اللعبة/التطبيق </a>`;
             } else {
-                let pdfLink = item.pdfUrl || '#';
+                let pdfLink = item.pdfUrl ? item.pdfUrl.replace('/upload/f_auto,q_auto/', '/upload/') : '#';
                 btnHtml = `<a href="${pdfLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #4caf50, #2e7d32); text-decoration:none;"><i class="fas fa-book-open" style="font-size:24px;"></i> تصفح الكتاب </a>`;
             }
         } else {
@@ -1163,7 +1163,7 @@ window.loadStudentData = async function (user) {
                         <h4 style="font-weight:700; color:#444;">${f.title}</h4>
                         <span style="font-size:12px; color:#888;">${f.date}</span>
                     </div>
-                    <a href="${f.url}" target="_blank" class="btn-primary" style="background:var(--primary-dark); padding:8px 15px; font-size:14px;"><i class="fas fa-download"></i> معاينة</a>
+                    <a href="${f.url ? f.url.replace('/upload/f_auto,q_auto/', '/upload/') : '#'}" target="_blank" class="btn-primary" style="background:var(--primary-dark); padding:8px 15px; font-size:14px;"><i class="fas fa-download"></i> معاينة</a>
                 </div>
             `).join('');
         } else {
@@ -1190,7 +1190,7 @@ window.loadStudentData = async function (user) {
                         <span style="font-size:12px; background:#e8fbff; color:#12b8c5; padding:5px 10px; border-radius:5px; font-weight:bold;">${c.type}</span>
                     </div>
                     ${c.url ? (c.url.includes('http') || c.url.includes('www.') || c.url.includes('.com') ? `<a href="${c.url.startsWith('http') ? c.url : 'https://' + c.url}" target="_blank" style="color:#f44336; font-weight:bold; text-decoration:underline; font-size:14px;"><i class="fas fa-external-link-alt"></i> فتح الرابط المرفق</a>` : `<p style="font-size:15px; color:#444; background:#f4f7fa; padding:10px; border-radius:8px; border-right:3px solid #ff9800; font-weight:bold;">${c.url}</p>`) : ''}
-                    ${c.fileUrl ? `<a href="${c.fileUrl}" target="_blank" class="btn-primary" style="align-self:flex-start; padding:8px 15px; font-size:14px;"><i class="fas fa-download"></i> تحميل المرفق</a>` : ''}
+                    ${c.fileUrl ? `<a href="${c.fileUrl.replace('/upload/f_auto,q_auto/', '/upload/')}" target="_blank" class="btn-primary" style="align-self:flex-start; padding:8px 15px; font-size:14px;"><i class="fas fa-download"></i> تحميل المرفق</a>` : ''}
                     <div style="font-size:12px; color:#888; font-weight:bold; margin-top:5px;"><i class="far fa-calendar-alt"></i> ${c.date}</div>
                 </div>
             `).join('');
@@ -1641,7 +1641,7 @@ window.uploadToCloudinary = async function (file) {
 
     const data = await response.json();
     let url = data.secure_url;
-    if (data.resource_type === 'image') {
+    if (data.resource_type === 'image' && data.format !== 'pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
         url = url.replace('/upload/', '/upload/f_auto,q_auto/');
     }
     return url;
