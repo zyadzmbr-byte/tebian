@@ -267,23 +267,44 @@
     </section>
 
     <div class="content-area">
-        <div class="courses-section">
-            <h2 class="section-title">الكورسات التفاعلية</h2>
-            <div class="courses-grid" id="courses-grid">
+        <div class="categories-section">
+            <h2 class="section-title" style="text-align: center; margin-bottom: 40px; color: #12b8c5;">التصنيفات المتاحة
+            </h2>
+            <div id="categories-grid"
+                style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 50px;">
                 <!-- Injected via JS -->
             </div>
         </div>
-        <div class="books-section mt-50">
-            <h2 class="section-title">المذكرات و الكتب المطبوعة</h2>
-            <div class="books-grid" id="books-grid">
-                <!-- Injected via JS -->
+
+        <div id="category-details"
+            style="display: none; background: #fff; padding: 40px 20px; border-radius: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.05); border: 2px solid #e0f7fa;">
+            <div style="display: flex; gap: 20px; justify-content: center; margin-bottom: 40px; flex-wrap: wrap;">
+                <button class="btn-primary" id="btn-show-courses"
+                    style="font-size:20px; padding: 15px 40px; border-radius: 15px; background: linear-gradient(135deg, #12b8c5, #1e3c72); box-shadow: 0 10px 20px rgba(18,184,197,0.3); flex:1; max-width: 300px;"><i
+                        class="fas fa-video"></i> عرض الكورسات</button>
+                <button class="btn-primary" id="btn-show-books"
+                    style="font-size:20px; padding: 15px 40px; border-radius: 15px; background: linear-gradient(135deg, #4caf50, #2e7d32); box-shadow: 0 10px 20px rgba(76,175,80,0.3); flex:1; max-width: 300px;"><i
+                        class="fas fa-book"></i> عرض الكتب / المذكرات</button>
+            </div>
+
+            <div id="courses-section" style="display: none;">
+                <h2 class="section-title" style="color: #1e3c72; text-align: center;">الكورسات التفاعلية</h2>
+                <div class="courses-grid" id="courses-grid">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <div id="books-section" style="display: none;">
+                <h2 class="section-title" style="color: #2e7d32; text-align: center;">المذكرات و الكتب المطبوعة</h2>
+                <div class="books-grid" id="books-grid">
+                    <!-- Injected via JS -->
+                </div>
             </div>
         </div>
-        <div class="games-section mt-50">
-            <h2 class="section-title">الألعاب والاختبارات الإلكترونية (HTML)</h2>
-            <div class="courses-grid" id="games-grid">
-                <!-- Injected via JS -->
-            </div>
+
+        <div class="games-section mt-50" style="display: none;">
+            <!-- Games are kept here logically but hidden logically unless explicitly needed by the user later -->
+            <div class="courses-grid" id="games-grid"></div>
         </div>
     </div>
 

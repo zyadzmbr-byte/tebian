@@ -214,10 +214,10 @@
 
         <div class="admin-nav" id="main-admin-nav"
             style="display:flex; gap: 20px; justify-content: center; margin-bottom: 40px; flex-wrap: wrap; background: transparent; box-shadow: none; padding: 0;">
-            <div onclick="showSection('tab-codes', this)"
+            <div onclick="showSection('tab-categories', this)"
                 style="background: linear-gradient(135deg, #e91e63, #c2185b); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(233,30,99,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
-                <i class="fas fa-key" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
-                إدارة الأكواد
+                <i class="fas fa-layer-group" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                إدارة التصنيفات
             </div>
             <div onclick="showSection('tab-users', this)"
                 style="background: linear-gradient(135deg, #2196f3, #1976d2); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(33,150,243,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
@@ -307,17 +307,18 @@
         </div>
 
         <!-- Sections Content (Same as before but with working forms) -->
-        <div id="tab-codes" class="admin-section active">
-            <h2>إنشاء كود عشوائي جديد</h2>
-            <button onclick="generateCode()" class="btn-primary mt-10">إنشاء كود</button>
-            <h3 class="mt-20">الأكواد الحالية بالنظام</h3>
+        <div id="tab-categories" class="admin-section active">
+            <h2>إضافة تصنيف جديد</h2>
+            <form onsubmit="window.addCategory(event)">
+                <div class="form-group">
+                    <label>اسم التصنيف</label>
+                    <input type="text" id="cat-name" required placeholder="مثلاً: فيزياء، كيمياء، تأسيس...">
+                </div>
+                <button type="submit" class="btn-primary w-100">حفظ التصنيف</button>
+            </form>
+            <h3 class="mt-30">التصنيفات الحالية</h3>
             <div style="overflow-x:auto;">
-                <table id="table-codes"></table>
-            </div>
-
-            <h3 class="mt-30">أكواد اشتراكات الطلاب (مشتريات الكورسات والكتب)</h3>
-            <div style="overflow-x:auto;">
-                <table id="table-sub-codes"></table>
+                <table id="table-categories"></table>
             </div>
         </div>
 
@@ -369,9 +370,11 @@
                     <label>عنوان المحتوى</label>
                     <input type="text" id="ct-title" required>
                 </div>
-                <div class="form-group" id="course-code-container">
-                    <label>كود التفعيل (كلمة المرور) - لغلق المحتوى (إن وجد)</label>
-                    <input type="text" id="ct-course-code">
+                <div class="form-group" id="category-container">
+                    <label>التصنيف التابع له</label>
+                    <select id="ct-category" required>
+                        <option value="">اختر التصنيف</option>
+                    </select>
                 </div>
 
                 <div class="form-group">
@@ -746,8 +749,10 @@
                     <input type="text" id="edit-title" required>
                 </div>
                 <div class="form-group">
-                    <label>كود التفعيل (كلمة المرور)</label>
-                    <input type="text" id="edit-course-code">
+                    <label>التصنيف</label>
+                    <select id="edit-category" required>
+                        <option value="">اختر التصنيف</option>
+                    </select>
                 </div>
                 <div class="form-group">
                     <label>السعر الأساسي (ج.م)</label>
@@ -822,27 +827,27 @@
         }
 
         async function renderTables() {
-            let codes = JSON.parse(localStorage.getItem('spedia_codes') || '[]');
+            let cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
+
+            const tCats = document.getElementById('table-categories');
+            if (tCats) {
+                let ths = `<th>اسم التصنيف</th>`;
+                if (adminType === 'full') ths += `<th>حذف</th>`;
+                tCats.innerHTML = `<tr>${ths}</tr>` + cats.map(c => {
+                    let tr = `<td>${c.name}</td>`;
+                    if (adminType === 'full') tr += `<td><button onclick="window.deleteItemGeneric('categories', '${c.id}', 'spedia_categories', 'id')" style="background:#f44336; color:#fff; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">حذف</button></td>`;
+                    return `<tr>${tr}</tr>`;
+                }).join('');
+            }
+
             let users = [];
             let att = [];
-            let subCodes = [];
             if (window.fsData) {
-                if (window.fsData.getAllCodes) {
-                    try {
-                        let fbCodes = await window.fsData.getAllCodes();
-                        if (fbCodes && fbCodes.length > 0) {
-                            codes = fbCodes;
-                            localStorage.setItem('spedia_codes', JSON.stringify(codes));
-                        }
-                    } catch (e) { }
-                }
                 users = await window.fsData.getAllUsers();
                 att = await window.fsData.getAttendance();
-                if (window.fsData.getAllSubscriptionCodes) subCodes = await window.fsData.getAllSubscriptionCodes();
             } else {
                 users = JSON.parse(localStorage.getItem('spedia_users') || '[]');
                 att = JSON.parse(localStorage.getItem('spedia_attendance') || '[]');
-                subCodes = JSON.parse(localStorage.getItem('spedia_sub_codes') || '[]');
             }
             let subs = [];
             if (window.fsData) {
@@ -851,28 +856,6 @@
                 subs = JSON.parse(localStorage.getItem('spedia_submissions') || '[]');
             }
             let adminType = sessionStorage.getItem('adminType');
-
-            const tCodes = document.getElementById('table-codes');
-            if (tCodes) {
-                let ths = `<th>الكود</th><th>مستخدم؟</th>`;
-                if (adminType === 'full') ths += `<th>حذف</th>`;
-                tCodes.innerHTML = `<tr>${ths}</tr>` + codes.map(c => {
-                    let tr = `<td>${c.code}</td><td style="color:${c.isUsed ? 'red' : 'green'}">${c.isUsed ? 'مستخدم' : 'متاح'}</td>`;
-                    if (adminType === 'full') tr += `<td><button onclick="window.deleteItemGeneric('codes', '${c.fsId || c.code}', 'spedia_codes', 'code')" style="background:#f44336; color:#fff; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">حذف</button></td>`;
-                    return `<tr>${tr}</tr>`;
-                }).join('');
-            }
-
-            const tSubCodes = document.getElementById('table-sub-codes');
-            if (tSubCodes) {
-                let ths = `<th>الكود</th><th>النوع</th><th>العنوان</th><th>التاريخ</th>`;
-                if (adminType === 'full') ths += `<th>حذف</th>`;
-                tSubCodes.innerHTML = `<tr>${ths}</tr>` + subCodes.map(c => {
-                    let tr = `<td>${c.code}</td><td>${c.type === 'course' ? 'كورس' : 'كتاب'}</td><td>${c.title}</td><td>${c.date || ''}</td>`;
-                    if (adminType === 'full') tr += `<td><button onclick="window.deleteItemGeneric('subscription_codes', '${c.fsId || c.code}', 'spedia_sub_codes', 'code')" style="background:#f44336; color:#fff; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">حذف</button></td>`;
-                    return `<tr>${tr}</tr>`;
-                }).join('');
-            }
 
             const tUsers = document.getElementById('table-users');
             if (tUsers) {
@@ -1228,7 +1211,14 @@
             document.getElementById('edit-fsid').value = content.fsId || '';
             document.getElementById('edit-type').value = content.type === 'course' ? 'كورس' : (content.type === 'game' ? 'لعبة' : 'كتاب/مذكرة');
             document.getElementById('edit-title').value = content.title || '';
-            document.getElementById('edit-course-code').value = content.courseCode || '';
+
+            // Populating categories
+            let cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
+            let editCatEl = document.getElementById('edit-category');
+            if (editCatEl) {
+                editCatEl.innerHTML = '<option value="">اختر التصنيف</option>' + cats.map(c => `<option value="${c.id}" ${content.categoryId == c.id ? 'selected' : ''}>${c.name}</option>`).join('');
+            }
+
             document.getElementById('edit-price').value = content.priceBase || 0;
 
             document.getElementById('edit-content-modal').style.display = 'flex';
@@ -1242,11 +1232,11 @@
             let id = document.getElementById('edit-id').value;
             let fsId = document.getElementById('edit-fsid').value;
             let title = document.getElementById('edit-title').value;
-            let courseCode = document.getElementById('edit-course-code').value;
+            let categoryId = document.getElementById('edit-category').value;
             let priceBase = parseInt(document.getElementById('edit-price').value) || 0;
             let fileInput = document.getElementById('edit-image');
 
-            let updates = { title, courseCode, priceBase };
+            let updates = { title, categoryId, priceBase };
 
             try {
                 if (fileInput.files && fileInput.files[0]) {
@@ -1275,24 +1265,36 @@
             btn.innerText = 'حفظ التعديلات';
         };
 
-        window.generateCode = async function () {
-            const btn = document.querySelector('button[onclick="generateCode()"]');
-            if (btn) btn.innerText = "جاري الإنشاء...";
-            let rnd = Math.floor(1000 + Math.random() * 9000).toString();
-            let codeObj = { code: rnd, isUsed: false };
+        window.addCategory = async function (e) {
+            e.preventDefault();
+            let name = document.getElementById('cat-name').value.trim();
+            if (!name) return;
+            let newCat = { id: Date.now(), name: name };
+            let cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
+            cats.push(newCat);
+            localStorage.setItem('spedia_categories', JSON.stringify(cats));
 
-            if (window.fsData && window.fsData.addCode) {
-                try {
-                    await window.fsData.addCode(codeObj);
-                } catch (e) { console.warn("Firebase save error", e); }
+            // Re-populate categories dropdown
+            let catSelect = document.getElementById('ct-category');
+            if (catSelect) {
+                catSelect.innerHTML = '<option value="">اختر التصنيف</option>' + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
             }
 
-            let codes = JSON.parse(localStorage.getItem('spedia_codes') || '[]');
-            codes.push(codeObj);
-            localStorage.setItem('spedia_codes', JSON.stringify(codes));
-            renderTables();
-            if (btn) btn.innerText = "إنشاء كود";
-        }
+            document.getElementById('cat-name').value = '';
+            alert('تم حفظ التصنيف بنجاح!');
+            window.renderTables();
+        };
+
+        // Initialize category dropdowns on load
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                let cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
+                let catSelect = document.getElementById('ct-category');
+                if (catSelect) {
+                    catSelect.innerHTML = '<option value="">اختر التصنيف</option>' + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                }
+            }, 500);
+        });
 
         window.addContent = async function (e) {
             e.preventDefault();
@@ -1306,7 +1308,7 @@
                 let gradeEl = document.getElementById('ct-grade');
                 let countryEl = document.getElementById('ct-country');
                 let priceEl = document.getElementById('ct-price');
-                let codeEl = document.getElementById('ct-course-code');
+                let catEl = document.getElementById('ct-category');
 
                 let newItem = {
                     id: Date.now(),
@@ -1314,8 +1316,8 @@
                     title: titleEl ? titleEl.value : '',
                     grade: gradeEl ? gradeEl.value : '',
                     country: countryEl ? countryEl.value : 'EG',
-                    priceBase: (priceEl ? parseInt(priceEl.value) : 0) || 0,
-                    courseCode: codeEl ? codeEl.value : ''
+                    categoryId: catEl ? catEl.value : '',
+                    priceBase: (priceEl ? parseInt(priceEl.value) : 0) || 0
                 };
 
                 let imgInput = document.getElementById('ct-image');

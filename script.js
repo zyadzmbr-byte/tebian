@@ -363,19 +363,23 @@ window.renderCurrentPage = async function () {
         }
 
         // Filter by grade
-        let filteredContent = content.filter(c => c.grade == g || true);
+        let filteredContent = content.filter(c => String(c.grade) === String(g));
+        window.tempContent = filteredContent;
 
-        let books = filteredContent.filter(c => c.type == 'book');
-        let courses = filteredContent.filter(c => c.type == 'course');
-        let games = filteredContent.filter(c => c.type == 'game');
-
-        const courseCont = document.getElementById('courses-list') || document.getElementById('courses-grid');
-        const bookCont = document.getElementById('books-list') || document.getElementById('books-grid');
-        const gameCont = document.getElementById('games-grid');
-
-        if (bookCont) window.renderCards(bookCont.id, books, "أريد طلب الكتاب", window.getDialect('req', cCode) || "الطلب الآن");
-        if (courseCont) window.renderCards(courseCont.id, courses, "أريد الاشتراك في", window.getDialect('req', cCode) || "الاشتراك الآن");
-        if (gameCont) window.renderCards(gameCont.id, games, "أريد اللعب/التطبيق", "تشغيل/دخول اللعبة");
+        let cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
+        let categoriesGrid = document.getElementById('categories-grid');
+        if (categoriesGrid) {
+            if (cats.length === 0) {
+                categoriesGrid.innerHTML = '<p style="text-align:center;width:100%;color:#888;">لم يتم إضافة تصنيفات بعد.</p>';
+            } else {
+                categoriesGrid.innerHTML = cats.map(cat => {
+                    return `<div class="category-card" onclick="window.selectCategory(${cat.id})" style="background: linear-gradient(135deg, #12b8c5, #1e3c72); color:white; padding: 25px; border-radius: 15px; cursor: pointer; text-align: center; flex:1; min-width:200px; box-shadow:0 10px 20px rgba(0,0,0,0.1); transition: 0.3s;" onmouseover="this.style.transform='translateY(-5px)'" onmouseout="this.style.transform='translateY(0)'">
+                        <i class="fas fa-folder-open" style="font-size:35px; margin-bottom:15px; display:block;"></i>
+                        <h3 style="font-size: 22px; font-weight:900;">${cat.name}</h3>
+                    </div>`;
+                }).join('');
+            }
+        }
     }
     else if (path.includes('my-subscriptions.html')) {
         let code = localStorage.getItem('spedia_my_sub_code');
@@ -447,12 +451,41 @@ window.renderCurrentPage = async function () {
     document.querySelectorAll('.animate-on-scroll, .subject-card').forEach(el => observer.observe(el));
 };
 
+window.selectCategory = function (catId) {
+    let detailsMode = document.getElementById('category-details');
+    if (!detailsMode) return;
+
+    detailsMode.style.display = 'block';
+
+    // reset views
+    document.getElementById('courses-section').style.display = 'none';
+    document.getElementById('books-section').style.display = 'none';
+
+    let catContent = window.tempContent.filter(c => String(c.categoryId) === String(catId));
+    let courses = catContent.filter(c => c.type === 'course');
+    let books = catContent.filter(c => c.type === 'book');
+
+    document.getElementById('btn-show-courses').onclick = () => {
+        document.getElementById('courses-section').style.display = 'block';
+        document.getElementById('books-section').style.display = 'none';
+        window.renderCards('courses-grid', courses);
+    };
+
+    document.getElementById('btn-show-books').onclick = () => {
+        document.getElementById('books-section').style.display = 'block';
+        document.getElementById('courses-section').style.display = 'none';
+        window.renderCards('books-grid', books);
+    };
+
+    detailsMode.scrollIntoView({ behavior: 'smooth' });
+};
+
 window.renderCards = function (containerId, items, whatsappPrefix, btnText, isMySubscriptions = false) {
     let cont = document.getElementById(containerId);
     if (!cont) return;
     cont.innerHTML = '';
     if (items.length === 0) {
-        cont.innerHTML = '<p style="text-align:center;width:100%;color:#888;font-weight:bold;padding:40px;">لا يوجد محتوى. الإدارة ستضيفه قريباً.</p>';
+        cont.innerHTML = '<p style="text-align:center;width:100%;color:#888;font-weight:bold;padding:40px;">لا يوجد محتوى مضاف هنا حالياً.</p>';
         return;
     }
     items.forEach(item => {
@@ -460,34 +493,15 @@ window.renderCards = function (containerId, items, whatsappPrefix, btnText, isMy
         div.className = 'subject-card animate-on-scroll';
 
         let btnHtml = '';
-        let unlocked = JSON.parse(localStorage.getItem('spedia_unlocked') || '[]');
-        let isUnlocked = unlocked.includes(item.title);
-
-        if (isUnlocked) {
-            if (item.type === 'course') {
-                let ytLink = item.videoUrl ? item.videoUrl : (item.youtubeId ? `https://www.youtube.com/watch?v=${item.youtubeId}` : '#');
-                btnHtml = `<button onclick="window.open('${ytLink}', '_blank')" class="btn-primary w-100" style="width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #4caf50, #2e7d32);"><i class="fas fa-play-circle" style="font-size:24px;"></i> شاهد الفيديو الآن </button>`;
-            } else if (item.type === 'game') {
-                let htmlLink = item.htmlUrl || '#';
-                btnHtml = `<a href="${htmlLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #9c27b0, #6a1b9a); text-decoration:none;"><i class="fas fa-gamepad" style="font-size:24px;"></i> تشغيل اللعبة/التطبيق </a>`;
-            } else {
-                let pdfLink = item.pdfUrl ? item.pdfUrl.replace('/upload/f_auto,q_auto/', '/upload/') : '#';
-                btnHtml = `<a href="${pdfLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #4caf50, #2e7d32); text-decoration:none;"><i class="fas fa-book-open" style="font-size:24px;"></i> تصفح الكتاب </a>`;
-            }
+        if (item.type === 'course') {
+            let ytLink = item.videoUrl ? item.videoUrl : (item.youtubeId ? `https://www.youtube.com/watch?v=${item.youtubeId}` : '#');
+            btnHtml = `<button onclick="window.open('${ytLink}', '_blank')" class="btn-primary w-100" style="width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #4caf50, #2e7d32);"><i class="fas fa-play-circle" style="font-size:24px;"></i> شاهد الفيديو الآن </button>`;
+        } else if (item.type === 'game') {
+            let htmlLink = item.htmlUrl || '#';
+            btnHtml = `<a href="${htmlLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #9c27b0, #6a1b9a); text-decoration:none;"><i class="fas fa-gamepad" style="font-size:24px;"></i> تشغيل اللعبة/التطبيق </a>`;
         } else {
-            if (isMySubscriptions) {
-                btnHtml = `<div style="display:flex; flex-direction:column; gap:10px; width:100%;">
-                    <button onclick="window.unlockCourse('${item.title}', '${item.courseCode || ''}')" class="btn-primary w-100" style="width:100%; padding:15px; border-radius:12px; font-size:16px; background:linear-gradient(135deg, #f44336, #e53935);"><i class="fas fa-lock"></i> إدخال كود القفل من الإدارة</button>
-                    <a href="#" onclick="window.sendWhatsApp('أريد طلب كود فتح المحتوى لـ: ${item.title}'); return false;" style="display:block; text-align:center; color:#f44336; font-size:15px; font-weight:800; text-decoration:underline;">طلب كود فتح المحتوى</a>
-                </div>`;
-            } else {
-                let cartAction = `window.initiatePurchase('${item.title}', '${window.renderPrice(item.priceBase)}', '${item.type === 'course' ? 'كورس' : (item.type === 'game' ? 'لعبة' : 'كتاب')}')`;
-                let unlockBtn = item.courseCode ? `<button onclick="window.unlockCourse('${item.title}', '${item.courseCode}')" class="btn-primary" style="flex:1; padding:15px; border-radius:12px; font-size:16px; background:linear-gradient(135deg, #FF9800, #F57C00);"><i class="fas fa-key"></i> لدي كود</button>` : '';
-                btnHtml = `<div style="display:flex; gap:5px; width:100%;">
-                    <button onclick="${cartAction}" class="btn-primary w-100" style="flex:2; padding:15px; border-radius:12px; font-size:16px;"><i class="fas fa-shopping-cart"></i> ${btnText}</button>
-                    ${unlockBtn}
-                </div>`;
-            }
+            let pdfLink = item.pdfUrl ? item.pdfUrl.replace('/upload/f_auto,q_auto/', '/upload/') : '#';
+            btnHtml = `<a href="${pdfLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #4caf50, #2e7d32); text-decoration:none;"><i class="fas fa-book-open" style="font-size:24px;"></i> تصفح المذكرة / الكتاب </a>`;
         }
 
         let imgStyle = item.type === 'course'
@@ -503,8 +517,7 @@ window.renderCards = function (containerId, items, whatsappPrefix, btnText, isMy
                 ${ytOverlay}
             </div>
             <div class="subject-body" style="text-align:center; padding:25px;">
-                <h3 style="font-size:20px; font-weight:800; color:var(--text-dark); margin-bottom:10px;">${item.title}</h3>
-                <h4 class="highlight mt-10" style="font-size:26px; font-weight:900; margin-bottom:20px;">${window.renderPrice(item.priceBase)}</h4>
+                <h3 style="font-size:20px; font-weight:800; color:var(--text-dark); margin-bottom:15px;">${item.title}</h3>
                 ${btnHtml}
             </div>
         `;
