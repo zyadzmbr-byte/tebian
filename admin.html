@@ -269,6 +269,11 @@
                 <i class="fas fa-file-invoice" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
                 التقارير الشهرية
             </div>
+            <div onclick="showSection('tab-codes', this)"
+                style="background: linear-gradient(135deg, #795548, #5d4037); color: #fff; padding: 30px; border-radius: 20px; cursor: pointer; text-align: center; flex: 1; min-width: 200px; box-shadow: 0 10px 30px rgba(121,85,72,0.3); transition: 0.3s; font-size: 20px; font-weight: 900;">
+                <i class="fas fa-key" style="font-size: 35px; display: block; margin-bottom: 15px;"></i>
+                إضافة كود طالب
+            </div>
         </div>
 
         <div class="restricted-nav" id="restricted-nav"
@@ -314,11 +319,37 @@
                     <label>اسم التصنيف</label>
                     <input type="text" id="cat-name" required placeholder="مثلاً: فيزياء، كيمياء، تأسيس...">
                 </div>
+                <div class="form-group">
+                    <label>التصنيف الأب (لعمل تصنيف داخلي)</label>
+                    <select id="cat-parent">
+                        <option value="">بدون (تصنيف رئيسي)</option>
+                    </select>
+                </div>
                 <button type="submit" class="btn-primary w-100">حفظ التصنيف</button>
             </form>
             <h3 class="mt-30">التصنيفات الحالية</h3>
             <div style="overflow-x:auto;">
                 <table id="table-categories"></table>
+            </div>
+        </div>
+
+
+        <div id="tab-codes" class="admin-section">
+            <h2>إضافة وتوليد أكواد الطلاب</h2>
+            <div style="margin-bottom: 20px;">
+                <button type="button" class="btn-primary w-100" onclick="window.generateStudentCode(event)" style="font-size:18px; padding:15px;">توليد كود عشوائي</button>
+            </div>
+            <h3 class="mt-30">الأكواد المنشأة</h3>
+            <div style="margin-bottom:15px; display:flex; gap:10px; align-items:center;">
+                <label style="font-weight:bold;">تصنيف الأكواد:</label>
+                <select id="code-filter" onchange="window.renderTables()" style="padding:10px; border-radius:10px; border:1px solid #ccc; width:auto;">
+                    <option value="all">الكل</option>
+                    <option value="used">مستخدم</option>
+                    <option value="available">متاح</option>
+                </select>
+            </div>
+            <div style="overflow-x:auto;">
+                <table id="table-codes"></table>
             </div>
         </div>
 
@@ -827,15 +858,35 @@
         }
 
         async function renderTables() {
+            let adminType = sessionStorage.getItem('adminType');
             let cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
 
             const tCats = document.getElementById('table-categories');
             if (tCats) {
-                let ths = `<th>اسم التصنيف</th>`;
+                let ths = `<th>اسم التصنيف</th><th>التصنيف الأب</th>`;
                 if (adminType === 'full') ths += `<th>حذف</th>`;
                 tCats.innerHTML = `<tr>${ths}</tr>` + cats.map(c => {
-                    let tr = `<td>${c.name}</td>`;
+                    let p = cats.find(pc => pc.id == c.parentId);
+                    let pName = p ? p.name : 'رئيسي';
+                    let tr = `<td>${c.name}</td><td>${pName}</td>`;
                     if (adminType === 'full') tr += `<td><button onclick="window.deleteItemGeneric('categories', '${c.id}', 'spedia_categories', 'id')" style="background:#f44336; color:#fff; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">حذف</button></td>`;
+                    return `<tr>${tr}</tr>`;
+                }).join('');
+            }
+            
+            let codesList = JSON.parse(localStorage.getItem('spedia_generated_codes') || '[]');
+            let codeFilter = document.getElementById('code-filter') ? document.getElementById('code-filter').value : 'all';
+            if (codeFilter === 'used') codesList = codesList.filter(c => c.used);
+            else if (codeFilter === 'available') codesList = codesList.filter(c => !c.used);
+            
+            const tCodes = document.getElementById('table-codes');
+            if (tCodes) {
+                let ths = `<th>الكود</th><th>تاريخ الإنشاء</th><th>التصنيف (متاح/مستخدم)</th>`;
+                if (adminType === 'full') ths += `<th>حذف</th>`;
+                tCodes.innerHTML = `<tr>${ths}</tr>` + codesList.map(c => {
+                    let statusLabel = c.used ? '<span style="color:#f44336; font-weight:bold;">مستخدم</span>' : '<span style="color:#4caf50; font-weight:bold;">متاح</span>';
+                    let tr = `<td>${c.code}</td><td>${c.date}</td><td>${statusLabel}</td>`;
+                    if (adminType === 'full') tr += `<td><button onclick="window.deleteItemGeneric('codes', '${c.code}', 'spedia_generated_codes', 'code')" style="background:#f44336; color:#fff; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">حذف</button></td>`;
                     return `<tr>${tr}</tr>`;
                 }).join('');
             }
@@ -855,7 +906,6 @@
             } else {
                 subs = JSON.parse(localStorage.getItem('spedia_submissions') || '[]');
             }
-            let adminType = sessionStorage.getItem('adminType');
 
             const tUsers = document.getElementById('table-users');
             if (tUsers) {
@@ -1269,7 +1319,10 @@
             e.preventDefault();
             let name = document.getElementById('cat-name').value.trim();
             if (!name) return;
-            let newCat = { id: Date.now(), name: name };
+            
+            let parentId = document.getElementById('cat-parent') ? document.getElementById('cat-parent').value : '';
+            
+            let newCat = { id: Date.now(), name: name, parentId: parentId };
             let cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
             cats.push(newCat);
             localStorage.setItem('spedia_categories', JSON.stringify(cats));
@@ -1279,9 +1332,37 @@
             if (catSelect) {
                 catSelect.innerHTML = '<option value="">اختر التصنيف</option>' + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
             }
+            let parentSelect = document.getElementById('cat-parent');
+            if (parentSelect) {
+                parentSelect.innerHTML = '<option value="">بدون (تصنيف رئيسي)</option>' + cats.filter(c => !c.parentId).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            }
 
             document.getElementById('cat-name').value = '';
             alert('تم حفظ التصنيف بنجاح!');
+            window.renderTables();
+        };
+
+        window.generateStudentCode = function(e) {
+            if (e) e.preventDefault();
+            let codesList = JSON.parse(localStorage.getItem('spedia_generated_codes') || '[]');
+            
+            let c;
+            // Ensure unique code
+            do {
+                c = Math.floor(1000 + Math.random() * 9000).toString();
+            } while (codesList.find(x => x.code === c));
+
+            codesList.push({ code: c, date: new Date().toLocaleDateString('ar-EG'), used: false });
+            
+            localStorage.setItem('spedia_generated_codes', JSON.stringify(codesList));
+            
+            if (window.fsData && window.fsData.addCode) {
+                try {
+                    window.fsData.addCode({ code: c, date: new Date().toLocaleDateString('ar-EG'), isUsed: false });
+                } catch (er) {}
+            }
+            
+            alert('تم توليد الكود بنجاح: ' + c);
             window.renderTables();
         };
 
@@ -1292,6 +1373,10 @@
                 let catSelect = document.getElementById('ct-category');
                 if (catSelect) {
                     catSelect.innerHTML = '<option value="">اختر التصنيف</option>' + cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                }
+                let parentSelect = document.getElementById('cat-parent');
+                if (parentSelect) {
+                    parentSelect.innerHTML = '<option value="">بدون (تصنيف رئيسي)</option>' + cats.filter(c => !c.parentId).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
                 }
             }, 500);
         });

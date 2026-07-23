@@ -78,7 +78,8 @@
                 <li><a href="#" onclick="registerAttendance()" style="border-radius:10px; margin-bottom:5px;"><i
                             class="fas fa-user-check"></i> <span style="color:#4caf50; font-weight:700;">تسجيل حضور
                             اليوم</span></a></li>
-                <li><a href="index.html" style="border-radius:10px; margin-bottom:5px;"><i class="fas fa-book-open"></i>
+                <li><a href="#" onclick="showDashTab('dash-my-courses', this)" style="border-radius:10px; margin-bottom:5px;"><i class="fas fa-layer-group"></i> <span>كورساتي وكتبي</span></a></li>
+                <li><a href="explore.html" style="border-radius:10px; margin-bottom:5px;"><i class="fas fa-book-open"></i>
                         <span>تصفح جميع الكورسات</span></a></li>
                 <li><a href="#" onclick="showDashTab('dash-links', this)"
                         style="border-radius:10px; margin-bottom:5px;"><i class="fas fa-link"></i> <span>روابط
@@ -142,7 +143,7 @@
                                 class="fas fa-rocket" style="color:yellow; margin-right:10px;"></i></h2>
                         <p style="font-size:18px; margin-bottom:25px;">مستعد تكتسح المنهج وتكون من الأوائل؟ إحنا معاك
                             خطوة بخطوة.</p>
-                        <a href="index.html" class="btn-primary"
+                        <a href="explore.html" class="btn-primary"
                             style="background:#fff; color:var(--primary-color); border-radius:15px; font-size:16px;">
                             <i class="fas fa-book"></i> تصفح أحدث الكورسات بالنظام
                         </a>
@@ -168,6 +169,14 @@
                                 <!-- Populated dynamically via Admin -->
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <div id="dash-my-courses" class="dash-tab-section" style="display:none;">
+                    <h3 class="section-title"><i class="fas fa-layer-group" style="color:var(--primary-color);"></i>
+                        كورساتي وكتبي (المحتوى المشترك به)</h3>
+                    <div id="student-my-courses" class="subject-mini-cards" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:20px;">
+                        <!-- Populated dynamically via Script -->
                     </div>
                 </div>
 

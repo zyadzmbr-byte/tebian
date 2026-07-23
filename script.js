@@ -543,38 +543,34 @@ function openCart(e) {
 window.openCart = openCart;
 
 window.initiatePurchase = function (title, price, typeText) {
+    let user = JSON.parse(localStorage.getItem('spedia_currentUser'));
+    let code = user ? user.code : '';
+    
     if (!document.getElementById('sub-code-modal')) {
         let modal = document.createElement('div');
         modal.id = 'sub-code-modal';
         modal.style.cssText = 'display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:100005; justify-content:center; align-items:center; backdrop-filter:blur(5px);';
         modal.innerHTML = `
             <div style="background:#fff; border-radius:20px; padding:30px; width:90%; max-width:500px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.2);">
-                <h3 style="margin-bottom:20px; color:#1e3c72;">كود الاشتراك</h3>
-                <p style="margin-bottom:20px; color:#555;">أدخل كودك المكون من 4 أرقام إذا كنت مسجلاً من قبل لإضافة المحتوى إلى حسابك.</p>
-                <input type="text" id="sub-exist-code" placeholder="مثال: 1234" maxlength="4" style="width:100%; padding:15px; margin-bottom:15px; font-size:20px; text-align:center; border:2px solid #ccc; border-radius:10px;">
+                <h3 style="margin-bottom:20px; color:#1e3c72;">كود تسجيل الدخول</h3>
+                <p style="margin-bottom:20px; color:#555;">أدخل كودك الخاص بتسجيل الدخول لربط الكورس بحسابك.</p>
+                <input type="text" id="sub-exist-code" placeholder="مثال: 1234" style="width:100%; padding:15px; margin-bottom:15px; font-size:20px; text-align:center; border:2px solid #ccc; border-radius:10px;">
                 <button id="btn-sub-continue" class="btn-primary w-100" style="margin-bottom:20px;">متابعة الشراء بهذا الكود</button>
-                <hr style="border:none; border-top:1px solid #eee; margin:20px 0;">
-                <p style="margin-bottom:15px; color:#555;font-weight:bold;">مستخدم جديد؟ قم بإنشاء كود مكون من 4 أرقام</p>
-                <button id="btn-sub-generate" class="btn-primary w-100" style="background:linear-gradient(135deg, #FF9800, #F57C00);">توليد كود تلقائي ومتابعة</button>
                 <button onclick="document.getElementById('sub-code-modal').style.display='none'" class="btn-secondary w-100 mt-10" style="background:none; color:#888; border:none; margin-top:15px;">إلغاء</button>
             </div>
         `;
         document.body.appendChild(modal);
 
         document.getElementById('btn-sub-continue').onclick = () => {
-            let code = document.getElementById('sub-exist-code').value.trim();
-            window.continuePurchaseWithCode(code);
-        };
-        document.getElementById('btn-sub-generate').onclick = () => {
-            let code = Math.floor(1000 + Math.random() * 9000).toString();
-            alert("تم توليد الكود الخاص بك: " + code + "\\nيرجى حفظه للدخول به لاحقاً.");
-            window.continuePurchaseWithCode(code);
+            let userCode = document.getElementById('sub-exist-code').value.trim();
+            if(!userCode) { alert("يرجى إدخال الكود"); return; }
+            window.continuePurchaseWithCode(userCode);
         };
     }
     document.getElementById('sub-code-modal').dataset.title = title;
     document.getElementById('sub-code-modal').dataset.price = price;
     document.getElementById('sub-code-modal').dataset.type = typeText;
-    document.getElementById('sub-exist-code').value = localStorage.getItem('spedia_my_sub_code') || '';
+    document.getElementById('sub-exist-code').value = code || localStorage.getItem('spedia_my_sub_code') || '';
     document.getElementById('sub-code-modal').style.display = 'flex';
 };
 
@@ -632,34 +628,24 @@ window.handleLogin = async function (e) {
     }
 
     if (!code) {
-        document.getElementById('register-modal').style.display = 'flex';
-        document.getElementById('register-modal').dataset.code = '';
+        alert("الرجاء إدخال الكود الخاص بك.");
         return;
     }
 
     let user = allUsers.find(u => u.code === code || u.phone === code);
     if (!user) {
-        let allCodes = [];
-        if (window.fsData && window.fsData.getAllCodes) {
-            try { allCodes = await window.fsData.getAllCodes(); } catch (e) { }
-        }
-        if (!allCodes || allCodes.length === 0) {
-            allCodes = JSON.parse(localStorage.getItem('spedia_codes') || '[]');
-        }
+        let allCodes = JSON.parse(localStorage.getItem('spedia_generated_codes') || '[]');
 
         let codeObj = allCodes.find(c => c.code === code);
         if (codeObj) {
-            if (codeObj.isUsed) {
+            if (codeObj.used) {
                 alert("للأسف، الكود مستخدم بالفعل وبيانات الحساب غير موجودة.");
             } else {
                 document.getElementById('register-modal').style.display = 'flex';
                 document.getElementById('register-modal').dataset.code = code;
-                if (codeObj.fsId) {
-                    document.getElementById('register-modal').dataset.fsId = codeObj.fsId;
-                }
             }
         } else {
-            alert("الكود أو رقم الهاتف غير صحيح. إذا كنت مستخدماً جديداً اترك الحقل فارغاً واضغط تسجيل الدخول ليتم إنشاء حساب جديد لك.");
+            alert("الكود غير صحيح. تأكد من الكود المكتوب أو اطلب كوداً من الإدارة.");
         }
         return;
     }
@@ -684,30 +670,14 @@ window.finishRegister = async function (e) {
 
     let isAutoGenerated = false;
     if (!code) {
-        code = Math.floor(100000 + Math.random() * 900000).toString();
-        isAutoGenerated = true;
+        alert("لم يتم العثور على كود. الرجاء البدء من جديد.");
+        return;
     }
 
     let newUser = { code, name, phone, grade, id: Date.now(), role: 'student' };
 
     if (window.fsData && window.fsData.addUser) {
-        try {
-            await window.fsData.addUser(newUser);
-        } catch (e) { }
-    }
-
-    // Mark code as used in Firebase
-    if (!isAutoGenerated && window.fsData && window.fsData.updateCode) {
-        let fsId = document.getElementById('register-modal').dataset.fsId;
-        if (fsId) {
-            try { await window.fsData.updateCode(fsId, { isUsed: true }); } catch (er) { }
-        } else {
-            try {
-                let allC = await window.fsData.getAllCodes();
-                let cObj = allC.find(c => c.code === code);
-                if (cObj && cObj.fsId) await window.fsData.updateCode(cObj.fsId, { isUsed: true });
-            } catch (er) { }
-        }
+        try { await window.fsData.addUser(newUser); } catch (e) { }
     }
 
     // Always fallback to LocalStorage for offline usability
@@ -715,21 +685,15 @@ window.finishRegister = async function (e) {
     users.push(newUser);
     localStorage.setItem('spedia_users', JSON.stringify(users));
 
-    if (!isAutoGenerated) {
-        let codes = JSON.parse(localStorage.getItem('spedia_codes') || '[]');
-        let cIndex = codes.findIndex(c => c.code === code);
-        if (cIndex > -1) {
-            codes[cIndex].isUsed = true;
-            localStorage.setItem('spedia_codes', JSON.stringify(codes));
-        }
+    let codes = JSON.parse(localStorage.getItem('spedia_generated_codes') || '[]');
+    let cIndex = codes.findIndex(c => c.code === code);
+    if (cIndex > -1) {
+        codes[cIndex].used = true;
+        localStorage.setItem('spedia_generated_codes', JSON.stringify(codes));
     }
 
     localStorage.setItem('spedia_currentUser', JSON.stringify(newUser));
-    if (isAutoGenerated) {
-        alert("تم إنشاء حسابك بنجاح. كود الدخول الخاص بك في المرات القادمة هو: " + code + "\nيرجى الاحتفاظ به.");
-    } else {
-        alert("تم التسجيل بنجاح!");
-    }
+    alert("تم التسجيل وتفعيل الكود بنجاح!");
     window.location.href = 'dashboard.html';
 };
 
@@ -810,18 +774,7 @@ window.openMySubscriptions = async function () {
 };
 
 window.injectMySubscriptionsBtn = function () {
-    let navActions = document.querySelector('.nav-actions');
-    if (navActions && !document.getElementById('my-subs-btn')) {
-        let btn = document.createElement('a');
-        btn.id = 'my-subs-btn';
-        btn.href = '#';
-        btn.onclick = (e) => { e.preventDefault(); window.openMySubscriptions(); };
-        btn.style.cssText = 'padding:10px 15px; font-size:14px; border-radius:20px; background:#fff; color:#FF9800; border:2px solid #FF9800; font-weight:800; text-decoration:none; display:flex; align-items:center; gap:5px; box-shadow:0 4px 10px rgba(0,0,0,0.05); transition:0.3s;';
-        btn.innerHTML = '<i class="fas fa-book-reader"></i> <span data-i18n="my_subs">كورساتي وكتبي</span>';
-
-        let cart = document.querySelector('.cart-icon');
-        if (cart) navActions.insertBefore(btn, cart);
-    }
+    // Buttons removed as requested
 };
 
 window.submitExam = async function (title) {
@@ -1262,6 +1215,39 @@ window.loadStudentData = async function (user) {
             `).join('');
         } else {
             reportsCont.innerHTML = '<p style="color:#888; font-weight:600;">لم يتم إصدار تقارير شهرية لك بعد.</p>';
+        }
+    }
+
+    // My Courses and Books logic
+    let myCoursesCont = document.getElementById('student-my-courses');
+    if (myCoursesCont) {
+        let content = JSON.parse(localStorage.getItem('spedia_content') || '[]');
+        if (window.fsData) {
+            try {
+                let fsContent = await window.fsData.getAllContent();
+                content = [...content, ...fsContent];
+            } catch (e) { console.warn(e); }
+        }
+
+        let subCodesList = [];
+        if (window.fsData && window.fsData.getSubscriptionsByCode) {
+            try {
+                subCodesList = await window.fsData.getSubscriptionsByCode(user.code);
+            } catch (e) { console.warn(e); }
+        } else {
+            let subs = JSON.parse(localStorage.getItem('spedia_sub_codes') || '[]');
+            subCodesList = subs.filter(s => s.code === user.code);
+        }
+
+        let subscribedTitles = subCodesList.map(s => s.title);
+        let unlockedLocal = JSON.parse(localStorage.getItem('spedia_unlocked') || '[]');
+        let allowedTitles = [...new Set([...subscribedTitles, ...unlockedLocal])];
+        let filteredContent = content.filter(c => allowedTitles.includes(c.title));
+
+        if (filteredContent.length > 0) {
+            window.renderCards('student-my-courses', filteredContent, "", "تصفح", true);
+        } else {
+            myCoursesCont.innerHTML = '<p style="color:#888; font-weight:600; width:100%; padding:20px;">لم تشترك في أي كورسات أو كتب حتى الآن.</p>';
         }
     }
 
