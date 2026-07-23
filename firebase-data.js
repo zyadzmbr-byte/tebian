@@ -126,6 +126,34 @@ window.fsData = {
         const snap = await getDocs(collection(db, "users"));
         return snap.docs.map(doc => ({ fsId: doc.id, ...doc.data() }));
     },
+    updateUser: async (code, data) => {
+        const userDoc = doc(db, "users", code);
+        return await updateDoc(userDoc, data);
+    },
+    
+    // CATEGORIES
+    addCategory: async (categoryObj) => {
+        return await addDoc(collection(db, "categories"), categoryObj);
+    },
+    getAllCategories: async () => {
+        const snap = await getDocs(collection(db, "categories"));
+        return snap.docs.map(doc => ({ fsId: doc.id, ...doc.data() }));
+    },
+    deleteCategory: async (id) => {
+        try {
+            await deleteDoc(doc(db, "categories", id.toString()));
+            // also attempt by querying 'id' field if numeric
+            if (!isNaN(parseInt(id))) {
+                const q = query(collection(db, "categories"), where("id", "==", parseInt(id)));
+                const snap = await getDocs(q);
+                if (!snap.empty) {
+                    for (let document of snap.docs) {
+                        await deleteDoc(doc(db, "categories", document.id));
+                    }
+                }
+            }
+        } catch (e) { console.error("Firestore Delete Category Error:", e); }
+    },
 
     // ATTENDANCE
     addAttendance: async (att) => {

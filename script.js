@@ -634,11 +634,18 @@ window.handleLogin = async function (e) {
 
     let user = allUsers.find(u => u.code === code || u.phone === code);
     if (!user) {
-        let allCodes = JSON.parse(localStorage.getItem('spedia_generated_codes') || '[]');
+        let allCodes = [];
+        if (window.fsData && window.fsData.getAllCodes) {
+            try { allCodes = await window.fsData.getAllCodes(); } catch(e){}
+        }
+        if (!allCodes || allCodes.length === 0) {
+            allCodes = JSON.parse(localStorage.getItem('spedia_codes') || '[]');
+        }
 
         let codeObj = allCodes.find(c => c.code === code);
         if (codeObj) {
-            if (codeObj.used) {
+            let isUsed = codeObj.used || codeObj.isUsed;
+            if (isUsed) {
                 alert("للأسف، الكود مستخدم بالفعل وبيانات الحساب غير موجودة.");
             } else {
                 document.getElementById('register-modal').style.display = 'flex';
@@ -650,6 +657,10 @@ window.handleLogin = async function (e) {
         return;
     }
 
+    if (user.unlocked && Array.isArray(user.unlocked)) {
+        localStorage.setItem('spedia_unlocked', JSON.stringify(user.unlocked));
+    }
+    
     localStorage.setItem('spedia_currentUser', JSON.stringify(user));
     window.location.href = 'dashboard.html';
 };
@@ -685,11 +696,24 @@ window.finishRegister = async function (e) {
     users.push(newUser);
     localStorage.setItem('spedia_users', JSON.stringify(users));
 
-    let codes = JSON.parse(localStorage.getItem('spedia_generated_codes') || '[]');
+    let codes = [];
+    if (window.fsData && window.fsData.getAllCodes) {
+        try { codes = await window.fsData.getAllCodes(); } catch(e){}
+    }
+    if (!codes || codes.length === 0) {
+        codes = JSON.parse(localStorage.getItem('spedia_codes') || '[]');
+    }
+    
     let cIndex = codes.findIndex(c => c.code === code);
     if (cIndex > -1) {
+        codes[cIndex].isUsed = true;
         codes[cIndex].used = true;
-        localStorage.setItem('spedia_generated_codes', JSON.stringify(codes));
+        localStorage.setItem('spedia_codes', JSON.stringify(codes));
+        
+        if (window.fsData && window.fsData.updateCode) {
+            let fsId = codes[cIndex].fsId || code;
+            try { await window.fsData.updateCode(fsId, { isUsed: true }); } catch(e){}
+        }
     }
 
     localStorage.setItem('spedia_currentUser', JSON.stringify(newUser));
@@ -1398,8 +1422,19 @@ window.unlockCourse = function (title, code) {
     if (input === code) {
         alert('تم فتح "' + title + '" بنجاح! 🎉\\n(تمت المطابقة، يمكنك الآن مشاهدة المحتوى)');
         let cart = JSON.parse(localStorage.getItem('spedia_unlocked') || '[]');
-        cart.push(title);
-        localStorage.setItem('spedia_unlocked', JSON.stringify(cart));
+        if (!cart.includes(title)) {
+            cart.push(title);
+            localStorage.setItem('spedia_unlocked', JSON.stringify(cart));
+            
+            let user = JSON.parse(localStorage.getItem('spedia_currentUser'));
+            if (user) {
+                user.unlocked = cart;
+                localStorage.setItem('spedia_currentUser', JSON.stringify(user));
+                if (window.fsData && window.fsData.updateUser) {
+                    window.fsData.updateUser(user.code, { unlocked: cart }).catch(e => {});
+                }
+            }
+        }
         window.location.reload();
     } else if (input !== null) {
         alert('الكود الذي أدخلته غير صحيح. يرجى التأكد أو التواصل مع الإدارة.');

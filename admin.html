@@ -859,7 +859,12 @@
 
         async function renderTables() {
             let adminType = sessionStorage.getItem('adminType');
-            let cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
+            let cats = [];
+            if (window.fsData && window.fsData.getAllCategories) {
+                try { cats = await window.fsData.getAllCategories(); localStorage.setItem('spedia_categories', JSON.stringify(cats)); } catch (e) { }
+            } else {
+                cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
+            }
 
             const tCats = document.getElementById('table-categories');
             if (tCats) {
@@ -874,19 +879,26 @@
                 }).join('');
             }
             
-            let codesList = JSON.parse(localStorage.getItem('spedia_generated_codes') || '[]');
+            let codesList = [];
+            if (window.fsData && window.fsData.getAllCodes) {
+                try { codesList = await window.fsData.getAllCodes(); localStorage.setItem('spedia_codes', JSON.stringify(codesList)); } catch (e) { }
+            } else {
+                codesList = JSON.parse(localStorage.getItem('spedia_codes') || '[]');
+            }
+            
             let codeFilter = document.getElementById('code-filter') ? document.getElementById('code-filter').value : 'all';
-            if (codeFilter === 'used') codesList = codesList.filter(c => c.used);
-            else if (codeFilter === 'available') codesList = codesList.filter(c => !c.used);
+            if (codeFilter === 'used') codesList = codesList.filter(c => c.used || c.isUsed);
+            else if (codeFilter === 'available') codesList = codesList.filter(c => !(c.used || c.isUsed));
             
             const tCodes = document.getElementById('table-codes');
             if (tCodes) {
                 let ths = `<th>الكود</th><th>تاريخ الإنشاء</th><th>التصنيف (متاح/مستخدم)</th>`;
                 if (adminType === 'full') ths += `<th>حذف</th>`;
                 tCodes.innerHTML = `<tr>${ths}</tr>` + codesList.map(c => {
-                    let statusLabel = c.used ? '<span style="color:#f44336; font-weight:bold;">مستخدم</span>' : '<span style="color:#4caf50; font-weight:bold;">متاح</span>';
-                    let tr = `<td>${c.code}</td><td>${c.date}</td><td>${statusLabel}</td>`;
-                    if (adminType === 'full') tr += `<td><button onclick="window.deleteItemGeneric('codes', '${c.code}', 'spedia_generated_codes', 'code')" style="background:#f44336; color:#fff; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">حذف</button></td>`;
+                    let isUsed = c.used || c.isUsed;
+                    let statusLabel = isUsed ? '<span style="color:#f44336; font-weight:bold;">مستخدم</span>' : '<span style="color:#4caf50; font-weight:bold;">متاح</span>';
+                    let tr = `<td>${c.code}</td><td>${c.date || ''}</td><td>${statusLabel}</td>`;
+                    if (adminType === 'full') tr += `<td><button onclick="window.deleteItemGeneric('codes', '${c.fsId || c.code}', 'spedia_codes', 'code')" style="background:#f44336; color:#fff; border:none; padding:5px 10px; border-radius:5px; cursor:pointer;">حذف</button></td>`;
                     return `<tr>${tr}</tr>`;
                 }).join('');
             }
@@ -1324,6 +1336,13 @@
             
             let newCat = { id: Date.now(), name: name, parentId: parentId };
             let cats = JSON.parse(localStorage.getItem('spedia_categories') || '[]');
+            
+            if (window.fsData && window.fsData.addCategory) {
+                try {
+                    await window.fsData.addCategory(newCat);
+                } catch (er) { console.error("Firebase Add Category Error:", er); }
+            }
+            
             cats.push(newCat);
             localStorage.setItem('spedia_categories', JSON.stringify(cats));
 
@@ -1342,9 +1361,12 @@
             window.renderTables();
         };
 
-        window.generateStudentCode = function(e) {
+        window.generateStudentCode = async function(e) {
             if (e) e.preventDefault();
-            let codesList = JSON.parse(localStorage.getItem('spedia_generated_codes') || '[]');
+            const btn = e.target || e.srcElement;
+            if (btn && btn.tagName === 'BUTTON') btn.innerText = "جاري التوليد...";
+            
+            let codesList = JSON.parse(localStorage.getItem('spedia_codes') || '[]');
             
             let c;
             // Ensure unique code
@@ -1352,15 +1374,18 @@
                 c = Math.floor(1000 + Math.random() * 9000).toString();
             } while (codesList.find(x => x.code === c));
 
-            codesList.push({ code: c, date: new Date().toLocaleDateString('ar-EG'), used: false });
-            
-            localStorage.setItem('spedia_generated_codes', JSON.stringify(codesList));
+            let codeObj = { code: c, date: new Date().toLocaleDateString('ar-EG'), isUsed: false };
             
             if (window.fsData && window.fsData.addCode) {
                 try {
-                    window.fsData.addCode({ code: c, date: new Date().toLocaleDateString('ar-EG'), isUsed: false });
-                } catch (er) {}
+                    await window.fsData.addCode(codeObj);
+                } catch (er) { console.error("Firebase Add Code Error:", er); }
             }
+            
+            codesList.push(codeObj);
+            localStorage.setItem('spedia_codes', JSON.stringify(codesList));
+            
+            if (btn && btn.tagName === 'BUTTON') btn.innerText = "توليد كود عشوائي";
             
             alert('تم توليد الكود بنجاح: ' + c);
             window.renderTables();
