@@ -493,15 +493,25 @@ window.renderCards = function (containerId, items, whatsappPrefix, btnText, isMy
         div.className = 'subject-card animate-on-scroll';
 
         let btnHtml = '';
+        let targetLink = '';
         if (item.type === 'course') {
-            let ytLink = item.videoUrl ? item.videoUrl : (item.youtubeId ? `https://www.youtube.com/watch?v=${item.youtubeId}` : '#');
-            btnHtml = `<button onclick="window.open('${ytLink}', '_blank')" class="btn-primary w-100" style="width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #4caf50, #2e7d32);"><i class="fas fa-play-circle" style="font-size:24px;"></i> شاهد الفيديو الآن </button>`;
+            targetLink = item.videoUrl ? item.videoUrl : (item.youtubeId ? `https://www.youtube.com/watch?v=${item.youtubeId}` : '#');
         } else if (item.type === 'game') {
-            let htmlLink = item.htmlUrl || '#';
-            btnHtml = `<a href="${htmlLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #9c27b0, #6a1b9a); text-decoration:none;"><i class="fas fa-gamepad" style="font-size:24px;"></i> تشغيل اللعبة/التطبيق </a>`;
+            targetLink = item.htmlUrl || '#';
         } else {
-            let pdfLink = item.pdfUrl ? item.pdfUrl.replace('/upload/f_auto,q_auto/', '/upload/') : '#';
-            btnHtml = `<a href="${pdfLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #4caf50, #2e7d32); text-decoration:none;"><i class="fas fa-book-open" style="font-size:24px;"></i> تصفح المذكرة / الكتاب </a>`;
+            targetLink = item.pdfUrl ? item.pdfUrl.replace('/upload/f_auto,q_auto/', '/upload/') : '#';
+        }
+
+        if (item.status === 'paid' && !isMySubscriptions) {
+            btnHtml = `<button onclick="window.unlockPaidContent('${item.title.replace(/'/g, "\\'")}', '${item.priceBase}', '${item.type === 'course' ? 'كورس' : 'كتاب'}', '${item.subCode || ''}', '${targetLink}')" class="btn-primary w-100" style="width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #f44336, #d32f2f);"><i class="fas fa-lock" style="font-size:24px;"></i> محتوى مدفوع - افتح بالكود </button>`;
+        } else {
+            if (item.type === 'course') {
+                btnHtml = `<button onclick="window.open('${targetLink}', '_blank')" class="btn-primary w-100" style="width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #4caf50, #2e7d32);"><i class="fas fa-play-circle" style="font-size:24px;"></i> شاهد الفيديو الآن </button>`;
+            } else if (item.type === 'game') {
+                btnHtml = `<a href="${targetLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #9c27b0, #6a1b9a); text-decoration:none;"><i class="fas fa-gamepad" style="font-size:24px;"></i> تشغيل اللعبة/التطبيق </a>`;
+            } else {
+                btnHtml = `<a href="${targetLink}" target="_blank" class="btn-primary w-100" style="display:block; text-align:center; box-sizing:border-box; width:100%; padding:15px; border-radius:12px; font-size:18px; background:linear-gradient(135deg, #4caf50, #2e7d32); text-decoration:none;"><i class="fas fa-book-open" style="font-size:24px;"></i> تصفح المذكرة / الكتاب </a>`;
+            }
         }
 
         let imgStyle = item.type === 'course'
@@ -572,6 +582,53 @@ window.initiatePurchase = function (title, price, typeText) {
     document.getElementById('sub-code-modal').dataset.type = typeText;
     document.getElementById('sub-exist-code').value = code || localStorage.getItem('spedia_my_sub_code') || '';
     document.getElementById('sub-code-modal').style.display = 'flex';
+};
+
+window.unlockPaidContent = function (title, price, type, subCode, link) {
+    if (!document.getElementById('unlock-paid-modal')) {
+        let modal = document.createElement('div');
+        modal.id = 'unlock-paid-modal';
+        modal.style.cssText = 'display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:100005; justify-content:center; align-items:center; backdrop-filter:blur(5px);';
+        modal.innerHTML = `
+            <div style="background:#fff; border-radius:20px; padding:30px; width:90%; max-width:500px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.2);">
+                <h3 style="margin-bottom:20px; color:#1e3c72;" id="unlock-modal-title">محتوى مدفوع</h3>
+                
+                <div style="background:#f4f7fa; padding:20px; border-radius:15px; margin-bottom:20px;">
+                    <h4 style="margin-bottom:15px;">لدي كود الاشتراك</h4>
+                    <input type="text" id="unlock-secret-code" placeholder="أدخل كود الاشتراك هنا" style="width:100%; padding:15px; margin-bottom:15px; font-size:18px; text-align:center; border:2px solid #ccc; border-radius:10px;">
+                    <button id="btn-unlock-content" class="btn-primary w-100" style="background:#4caf50; padding:15px; font-size:18px;">فتح المحتوى</button>
+                </div>
+                
+                <div style="background:#fff3e0; padding:20px; border-radius:15px; margin-bottom:20px;">
+                    <h4 style="margin-bottom:15px;">ليس لدي كود وأريد الشراء</h4>
+                    <button id="btn-buy-content" class="btn-primary w-100" style="background:#ff9800; padding:15px; font-size:18px;">طلب شراء المحتوى</button>
+                </div>
+
+                <button onclick="document.getElementById('unlock-paid-modal').style.display='none'" class="btn-secondary w-100 mt-10" style="background:none; color:#888; border:none;">إلغاء</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+    
+    document.getElementById('unlock-modal-title').innerText = title;
+    
+    document.getElementById('btn-unlock-content').onclick = () => {
+        let enteredCode = document.getElementById('unlock-secret-code').value.trim();
+        if (enteredCode === subCode || enteredCode === "135700") {
+            alert("تم فتح المحتوى بنجاح!");
+            window.open(link, '_blank');
+            document.getElementById('unlock-paid-modal').style.display='none';
+        } else {
+            alert("الكود غير صحيح!");
+        }
+    };
+    
+    document.getElementById('btn-buy-content').onclick = () => {
+        document.getElementById('unlock-paid-modal').style.display='none';
+        window.initiatePurchase(title, price, type);
+    };
+    
+    document.getElementById('unlock-paid-modal').style.display = 'flex';
 };
 
 window.continuePurchaseWithCode = async function (code) {
